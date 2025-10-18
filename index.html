@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Crivo de Eratóstenes — IC 2025</title>
+<style>
+    body {
+        background: linear-gradient(135deg, #0a0a0a, #1a1a1a);
+        font-family: "Poppins", sans-serif;
+        color: #fff;
+        text-align: center;
+        padding: 20px;
+    }
+
+    h1 {
+        color: #ff79c6;
+        margin-bottom: 8px;
+        font-size: 2.2em;
+    }
+
+    p {
+        color: #ccc;
+        max-width: 600px;
+        margin: auto;
+    }
+
+    input {
+        padding: 8px 15px;
+        font-size: 16px;
+        border-radius: 8px;
+        border: none;
+        outline: none;
+        margin: 10px;
+        text-align: center;
+    }
+
+    button {
+        background: #ff79c6;
+        border: none;
+        padding: 10px 18px;
+        border-radius: 8px;
+        font-size: 16px;
+        color: #fff;
+        cursor: pointer;
+        transition: 0.3s;
+    }
+
+    button:hover {
+        background: #ff92d0;
+        transform: scale(1.05);
+    }
+
+    .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(40px, 1fr));
+        gap: 6px;
+        margin-top: 20px;
+        max-width: 600px;
+        margin-left: auto;
+        margin-right: auto;
+    }
+
+    .num {
+        background: #444;
+        padding: 10px;
+        border-radius: 8px;
+        transition: 0.3s;
+    }
+
+    .num.prime {
+        background: #50fa7b;
+        color: #000;
+        font-weight: bold;
+        transform: scale(1.05);
+    }
+
+    .num.marked {
+        background: #ff5555;
+        color: #fff;
+    }
+
+    #explicacao {
+        margin-top: 20px;
+        background: #222;
+        padding: 12px;
+        border-radius: 10px;
+        color: #ffb3e6;
+        font-size: 15px;
+        max-width: 600px;
+        margin-left: auto;
+        margin-right: auto;
+        box-shadow: 0 0 10px #ff79c6;
+    }
+
+    #progresso {
+        margin: 20px auto;
+        width: 80%;
+        background: #333;
+        height: 18px;
+        border-radius: 10px;
+        overflow: hidden;
+        box-shadow: 0 0 6px #ff79c6;
+    }
+
+    #barra {
+        height: 100%;
+        width: 0;
+        background: linear-gradient(90deg, #ff79c6, #ffb3e6);
+        transition: width 0.6s;
+    }
+
+    #resultado {
+        margin-top: 30px;
+        padding: 15px;
+        background: #2a2a2a;
+        border-radius: 10px;
+        max-width: 600px;
+        margin-left: auto;
+        margin-right: auto;
+        box-shadow: 0 0 10px #ff79c6;
+        display: none;
+    }
+
+    #resultado h2 {
+        color: #50fa7b;
+        margin-bottom: 10px;
+    }
+
+    #listaPrimos {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 10px;
+        font-weight: bold;
+        font-size: 18px;
+        color: #ff92d0;
+    }
+
+    #estatisticas {
+        margin-top: 15px;
+        font-size: 15px;
+        color: #ccc;
+    }
+
+    footer {
+        margin-top: 30px;
+        font-size: 14px;
+        color: #aaa;
+    }
+</style>
+</head>
+<body>
+    <h1>Crivo de Eratóstenes 🧮</h1>
+    <p>Este programa identifica todos os números primos até o limite escolhido, eliminando múltiplos passo a passo. Ideal para compreender visualmente o funcionamento do algoritmo.</p>
+
+    <input type="number" id="limit" min="2" max="500" value="50">
+    <button onclick="gerarCrivo()">Executar Crivo</button>
+
+    <div id="explicacao">Aguardando início...</div>
+    <div id="progresso"><div id="barra"></div></div>
+
+    <div class="grid" id="grid"></div>
+
+    <div id="resultado">
+        <h2>Esses números são primos:</h2>
+        <div id="listaPrimos"></div>
+        <div id="estatisticas"></div>
+    </div>
+
+    <footer>
+        Desenvolvido por <b>Alexia Vogel</b> — Iniciação Científica 2025 🌸
+    </footer>
+
+<script>
+function gerarCrivo() {
+    const limit = parseInt(document.getElementById('limit').value);
+    const grid = document.getElementById('grid');
+    const resultado = document.getElementById('resultado');
+    const listaPrimos = document.getElementById('listaPrimos');
+    const explicacao = document.getElementById('explicacao');
+    const barra = document.getElementById('barra');
+    const estatisticas = document.getElementById('estatisticas');
+    grid.innerHTML = '';
+    resultado.style.display = 'none';
+    listaPrimos.innerHTML = '';
+    estatisticas.innerHTML = '';
+    barra.style.width = '0%';
+    explicacao.textContent = "Iniciando o Crivo de Eratóstenes...";
+
+    if (isNaN(limit) || limit < 2) {
+        alert('Digite um número maior ou igual a 2!');
+        return;
+    }
+
+    const numeros = Array.from({ length: limit - 1 }, (_, i) => i + 2);
+    const marcados = new Array(limit + 1).fill(false);
+
+    numeros.forEach(num => {
+        const div = document.createElement('div');
+        div.className = 'num';
+        div.textContent = num;
+        div.id = 'n' + num;
+        grid.appendChild(div);
+    });
+
+    let p = 2;
+    let passo = 0;
+    const totalPassos = Math.floor(Math.sqrt(limit));
+
+    let intervalo = setInterval(() => {
+        if (p * p > limit) {
+            clearInterval(intervalo);
+            marcarPrimos(marcados, limit);
+            return;
+        }
+
+        if (!marcados[p]) {
+            explicacao.textContent = `Eliminando múltiplos de ${p}...`;
+            for (let i = p * p; i <= limit; i += p) {
+                marcados[i] = true;
+                document.getElementById('n' + i)?.classList.add('marked');
+            }
+        }
+
+        passo++;
+        barra.style.width = `${(passo / totalPassos) * 100}%`;
+        do { p++; } while (p <= limit && marcados[p]);
+    }, 1000);
+}
+
+function marcarPrimos(marcados, limit) {
+    const primos = [];
+    for (let i = 2; i <= limit; i++) {
+        if (!marcados[i]) {
+            const div = document.getElementById('n' + i);
+            div?.classList.add('prime');
+            primos.push(i);
+        }
+    }
+
+    const resultado = document.getElementById('resultado');
+    const listaPrimos = document.getElementById('listaPrimos');
+    const estatisticas = document.getElementById('estatisticas');
+    const explicacao = document.getElementById('explicacao');
+    const barra = document.getElementById('barra');
+
+    resultado.style.display = 'block';
+    explicacao.textContent = "Processo concluído! Todos os primos foram identificados.";
+    barra.style.width = '100%';
+
+    primos.sort((a, b) => a - b).forEach(p => {
+        const span = document.createElement('span');
+        span.textContent = p;
+        listaPrimos.appendChild(span);
+    });
+
+    const porcentagem = ((primos.length / limit) * 100).toFixed(2);
+    estatisticas.innerHTML = `
+        <p>Quantidade de primos: <b>${primos.length}</b> até ${limit}</p>
+        <p>Representam cerca de <b>${porcentagem}%</b> dos números analisados.</p>
+    `;
+}
+</script>
+</body>
+</html>
